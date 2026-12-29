@@ -5,6 +5,9 @@ const ctx = canvas.getContext('2d');//aky format
 const brightnessSlider = document.getElementById('brightness'); //pozicia Slider 
 const brightnessVal = document.getElementById('brightnessVal');//hodnota jasu
 
+const contrastSlider = document.getElementById('contrast');
+const contrastVal = document.getElementById('contrastVal');
+
 let originalImageData = null; // tu si odložíme čistú kópiu pixelov z DICOMu
 
 fileInput.addEventListener('change', async (event) => {//event je objekt od prehladaca a subore schovany vo vnutri,   change to ako to je ked inicijujeme nico v nasom pripade to je ked uz zmenili subor
@@ -37,27 +40,40 @@ fileInput.addEventListener('change', async (event) => {//event je objekt od preh
             originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             brightnessSlider.value = 0;
             brightnessVal.textContent = '0';
+            contrastSlider.value = 1.0;
+            contrastVal.textContent = '1.0'
         };
         // Prehliadač vie zobraziť Base64 priamo ako zdroj obrázka
         img.src = `data:image/png;base64,${result.image_base64}`;
     }
     fileInput.value = '';
 });
-brightnessSlider.addEventListener('input', () => {
+
+function Light () {
     if (!originalImageData) return;
 
-    const shift = Number(brightnessSlider.value);
-    brightnessVal.textContent = shift;
-    
+    const B = Number(brightnessSlider.value);
+    const C = Number(contrastSlider.value);
+
+    brightnessVal.textContent = B;
+    contrastVal.textContent = C.toFixed(1);
+
     const newImageData = new ImageData(new Uint8ClampedArray(originalImageData.data),//Uint8ClampedArray orezanie 0 255 
     originalImageData.width,
     originalImageData.height);
 
     const data = newImageData.data;
     for(let i = 0; i < data.length; i+=4){
-        data[i] = data[i] + shift; //R
-        data[i + 1] = data[i + 1] + shift; //G
-        data[i + 2] = data[i + 2] + shift;//B
+        data[i] = (data[i] - 128.0) * C + 128.0 + B; //R
+        data[i + 1] = (data[i + 1] - 128.0) * C + 128.0 + B; //G
+        data[i + 2] = (data[i + 2] - 128.0) * C + 128.0 + B;   //B
     }
     ctx.putImageData(newImageData, 0, 0);
-});
+}
+brightnessSlider.addEventListener('input', Light);
+contrastSlider.addEventListener('input', Light);
+
+
+
+
+
