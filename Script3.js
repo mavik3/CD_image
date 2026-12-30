@@ -8,6 +8,11 @@ const brightnessVal = document.getElementById('brightnessVal');//hodnota jasu
 const contrastSlider = document.getElementById('contrast');
 const contrastVal = document.getElementById('contrastVal');
 
+const invertBtn = document.getElementById('invertBtn');//nase tlacidla ako premenna 
+const resetBtn = document.getElementById('resetBtn');
+
+let isInverted = false
+
 let originalImageData = null; // tu si odložíme čistú kópiu pixelov z DICOMu
 
 fileInput.addEventListener('change', async (event) => {//event je objekt od prehladaca a subore schovany vo vnutri,   change to ako to je ked inicijujeme nico v nasom pripade to je ked uz zmenili subor
@@ -42,6 +47,7 @@ fileInput.addEventListener('change', async (event) => {//event je objekt od preh
             brightnessVal.textContent = '0';
             contrastSlider.value = 1.0;
             contrastVal.textContent = '1.0'
+            isInverted = false;
         };
         // Prehliadač vie zobraziť Base64 priamo ako zdroj obrázka
         img.src = `data:image/png;base64,${result.image_base64}`;
@@ -67,13 +73,30 @@ function Light () {
         data[i] = (data[i] - 128.0) * C + 128.0 + B; //R
         data[i + 1] = (data[i + 1] - 128.0) * C + 128.0 + B; //G
         data[i + 2] = (data[i + 2] - 128.0) * C + 128.0 + B;   //B
+
+        if(isInverted){
+            data[i] = 255 - data[i];
+            data[i + 1] = 255 - data[i + 1];
+            data[i + 2] = 255 - data[i + 2];
+        }
     }
     ctx.putImageData(newImageData, 0, 0);
 }
 brightnessSlider.addEventListener('input', Light);
 contrastSlider.addEventListener('input', Light);
-
-
-
+//funkcia pre zmenu tlacidla na opacne znamienko
+invertBtn.addEventListener('click', () => {
+    if (!originalImageData) return;
+    isInverted = !isInverted; 
+    Light();
+});
+//funkcia pre pociatocne podmienky 
+resetBtn.addEventListener('click', () => {
+    if (!originalImageData) return;
+    brightnessSlider.value = 0;
+    contrastSlider.value = 1.0;
+    isInverted = false;
+    Light();
+});
 
 
