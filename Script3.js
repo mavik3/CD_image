@@ -11,6 +11,11 @@ const contrastVal = document.getElementById('contrastVal');
 const invertBtn = document.getElementById('invertBtn');//nase tlacidla ako premenna 
 const resetBtn = document.getElementById('resetBtn');
 
+let currMouse = 0;
+const offCanvas = document.createElement('canvas');
+const offCtx = offCanvas.getContext('2d');
+
+
 let isInverted = false
 
 let originalImageData = null; // tu si odložíme čistú kópiu pixelov z DICOMu
@@ -40,6 +45,9 @@ fileInput.addEventListener('change', async (event) => {//event je objekt od preh
             // Nastavíme veľkosť plátna podľa rozmerov snímky
             canvas.width = img.width;
             canvas.height = img.height;
+            //zadavame vysku a sirku
+            offCanvas.width = img.width;
+            offCanvas.height = img.height;
             // Vykreslíme obrázok na plátno
             ctx.drawImage(img, 0, 0);
             originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -81,6 +89,17 @@ function Light () {
         }
     }
     ctx.putImageData(newImageData, 0, 0);
+
+    offCtx.putImageData(newImageData, 0, 0);// nase pomocne pole
+
+    // 2. Vykreslíme výrez (podľa currMouse) na viditeľný canvas
+    const sx = currMouse; //
+    const sy = currMouse;
+    const sw = canvas.width - 2 * currMouse;
+    const sh = canvas.height - 2 * currMouse;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);//cistimew pred novym obrazkom
+    ctx.drawImage(offCanvas, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);//nove zobrazenie
 }
 brightnessSlider.addEventListener('input', Light);
 contrastSlider.addEventListener('input', Light);
@@ -96,6 +115,23 @@ resetBtn.addEventListener('click', () => {
     brightnessSlider.value = 0;
     contrastSlider.value = 1.0;
     isInverted = false;
+    currMouse = 0;
+    Light();
+});
+//funkcia na otacanie kolieska 
+canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    if(event.deltaY < 0)
+        currMouse += 5;
+    else
+        currMouse -= 5;
+    console.log(currMouse);
+    if(!originalImageData) return;
+    
+    const maxCrop = Math.min(canvas.width, canvas.height) / 2 - 5;
+    if (currMouse < 0) currMouse = 0;
+    if (currMouse > maxCrop) currMouse = maxCrop;
+
     Light();
 });
 
